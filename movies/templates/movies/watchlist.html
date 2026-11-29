@@ -1,0 +1,87 @@
+{% extends 'movies/base.html' %}
+
+{% block content %}
+<div class="max-w-[1400px] mx-auto px-6 md:px-12 pt-32 pb-16 min-h-screen">
+
+    <!-- Watchlist Header -->
+    <div class="mb-10 border-b border-white/10 pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+            <p class="text-xs uppercase tracking-widest text-[#ff6a1a] font-bold mb-1">Personal Collection</p>
+            <h1 class="text-3xl md:text-4xl font-extrabold text-white">
+                {{ user.username }}'s <span class="text-[#ff6a1a]">Watchlist</span>
+            </h1>
+        </div>
+        {% if movies %}
+        <p class="text-sm text-gray-400">Saved <span class="text-white font-semibold">{{ movies|length }}</span> movie{{
+            movies|length|pluralize }}</p>
+        {% endif %}
+    </div>
+
+    <!-- Watchlist Movie Grid -->
+    {% if movies %}
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-6">
+        {% for movie in movies %}
+        <div
+            class="group bg-[#1b1818] border border-white/5 hover:border-[#ff6a1a]/40 rounded-xl overflow-hidden shadow-xl hover:-translate-y-2 hover:scale-[1.02] transition-all duration-300 flex flex-col">
+
+            <!-- Poster Container -->
+            <a href="{% url 'movie_detail' movie.id %}"
+                class="relative aspect-[2/3] w-full bg-[#0e0c0c] overflow-hidden block">
+                {% if movie.poster_path %}
+                <img src="https://image.tmdb.org/t/p/w500{{ movie.poster_path }}" alt="{{ movie.title }}"
+                    class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                {% else %}
+                <div class="w-full h-full flex items-center justify-center text-gray-600 text-xs text-center p-4">
+                    No Poster Available
+                </div>
+                {% endif %}
+
+                <!-- Rating Badge -->
+                {% if movie.vote_average %}
+                <div
+                    class="absolute top-2.5 right-2.5 bg-black/75 backdrop-blur-sm border border-white/10 text-amber-400 text-[11px] font-bold px-2 py-0.5 rounded-full shadow">
+                    ⭐ {{ movie.vote_average|floatformat:1 }}
+                </div>
+                {% endif %}
+            </a>
+
+            <!-- Movie Info & Remove Action -->
+            <div class="p-3.5 flex flex-col justify-between flex-grow bg-[#151212]">
+                <div>
+                    <a href="{% url 'movie_detail' movie.id %}">
+                        <h3 class="font-bold text-sm text-gray-100 group-hover:text-[#ff6a1a] transition truncate"
+                            title="{{ movie.title }}">
+                            {{ movie.title }}
+                        </h3>
+                    </a>
+                    <p class="text-xs text-gray-500 mt-1">
+                        {{ movie.release_date|slice:":4"|default:"N/A" }}
+                    </p>
+                </div>
+
+                <form action="{% url 'remove_from_watchlist' movie.id %}" method="post" class="mt-3">
+                    {% csrf_token %}
+                    <button type="submit"
+                        class="w-full py-1.5 rounded-lg bg-red-500/10 hover:bg-red-600 border border-red-500/20 hover:border-red-600 text-red-400 hover:text-white text-xs font-semibold transition">
+                        ✕ Remove
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <!-- Empty State -->
+    <div class="text-center py-24 bg-[#1b1818]/50 border border-white/5 rounded-2xl">
+        <p class="text-5xl mb-4">🔖</p>
+        <h2 class="text-2xl font-bold text-white mb-2">Your watchlist is empty</h2>
+        <p class="text-gray-400 text-sm mb-6">Save movies from any detail page to build your personal list.</p>
+        <a href="{% url 'home' %}"
+            class="inline-block bg-[#ff6a1a] hover:bg-[#e05613] text-white font-bold px-6 py-2.5 rounded-full transition shadow-lg shadow-[#ff6a1a]/20">
+            Browse Movies
+        </a>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

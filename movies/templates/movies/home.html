@@ -1,0 +1,170 @@
+{% extends 'movies/base.html' %}
+
+{% block content %}
+<!-- Full Viewport Cycling Hero Banner -->
+<div class="relative w-full h-[95vh] md:h-screen overflow-hidden bg-black">
+    
+    <div id="banner-slider" class="w-full h-full relative">
+        {% for movie in banner_movies %}
+            <!-- Slide layer. Inactive slides use pointer-events-none so More Info always clicks the active movie -->
+            <div class="slide absolute inset-0 w-full h-full transition-opacity duration-1000 ease-in-out {% if not forloop.first %}opacity-0 pointer-events-none{% else %}opacity-100 z-10 pointer-events-auto{% endif %}" data-index="{{ forloop.counter0 }}">
+                
+                <img src="https://image.tmdb.org/t/p/original{{ movie.backdrop_path }}" 
+                     alt="{{ movie.title }}" 
+                     class="w-full h-full object-cover opacity-80">
+                     
+                <!-- Cinematic Gradients -->
+                <div class="absolute inset-0 bg-gradient-to-r from-[#141212] via-[#141212]/60 to-transparent"></div>
+                <div class="absolute inset-0 bg-gradient-to-t from-[#141212] via-transparent to-transparent"></div>
+                
+                <!-- Movie Details -->
+                <div class="absolute bottom-[15%] left-6 md:left-16 max-w-2xl z-20">
+                    <h1 class="text-5xl md:text-7xl font-extrabold text-white mb-4 drop-shadow-2xl">{{ movie.title }}</h1>
+                    <p class="text-gray-300 text-lg mb-8 line-clamp-3 drop-shadow-lg">{{ movie.overview }}</p>
+                    <div class="flex flex-wrap gap-4">
+                        <a href="{% url 'watch_trailer' movie.id %}" target="_blank" rel="noopener noreferrer" class="bg-[#ff6a1a] hover:bg-[#e05613] text-white px-8 py-3 rounded-full font-bold text-lg transition shadow-lg shadow-[#ff6a1a]/30 flex items-center gap-2">
+                            <span>▶</span> Watch Trailer
+                        </a>
+                        <a href="{% url 'movie_detail' movie.id %}" class="bg-white/10 hover:bg-white/20 backdrop-blur-md text-white px-8 py-3 rounded-full font-bold text-lg transition border border-white/20 flex items-center gap-2">
+                            <span>ℹ</span> More Info
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+
+    <!-- Cycle Indicators (Dots) -->
+    <div class="absolute bottom-10 right-10 md:right-16 z-30 flex gap-2">
+        {% for movie in banner_movies %}
+            <button type="button" class="dot w-3 h-3 rounded-full transition-all duration-300 {% if forloop.first %}bg-[#ff6a1a] w-8{% else %}bg-white/40 hover:bg-white{% endif %}" onclick="goToSlide({{ forloop.counter0 }})"></button>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Movie Grids Section (mt-12 adds a clean gap below the banner) -->
+<div class="relative z-20 mt-6 pb-12 flex flex-col gap-14 bg-transparent">
+
+    <!-- Trending Row -->
+    <div class="relative px-6 md:px-12 group/row">
+        <h2 class="text-2xl font-bold text-white mb-2 relative z-10 flex items-center gap-2">
+            <span class="text-[#ff6a1a]">🔥</span> Trending Now
+        </h2>
+        
+        <!-- Circular Left Arrow -->
+        <button type="button" onclick="scrollRow('trending-row', -1)" class="absolute left-3 md:left-6 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full bg-[#141212]/90 hover:bg-[#ff6a1a] backdrop-blur-md opacity-0 group-hover/row:opacity-100 transition-all duration-200 flex items-center justify-center text-2xl text-white shadow-xl border border-white/15 pb-0.5"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg></button>
+        
+        <div id="trending-row" class="flex overflow-x-auto gap-5 hide-scrollbar scroll-smooth snap-x snap-mandatory relative z-20 pt-4 pb-6 px-1">
+            {% for movie in trending_movies %}
+                <a href="{% url 'movie_detail' movie.id %}" class="min-w-[170px] w-[170px] md:min-w-[205px] md:w-[205px] shrink-0 snap-start group bg-[#1b1818] border border-white/5 hover:border-[#ff6a1a]/40 rounded-xl overflow-hidden shadow-xl hover:-translate-y-2 hover:scale-[1.02] transition-all duration-300 flex flex-col">
+                    <div class="relative aspect-[2/3] w-full bg-[#0e0c0c] overflow-hidden">
+                        {% if movie.poster_path %}
+                            <img src="https://image.tmdb.org/t/p/w500{{ movie.poster_path }}" 
+                                 alt="{{ movie.title }}" 
+                                 class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                        {% else %}
+                            <div class="w-full h-full flex items-center justify-center text-gray-600 text-xs text-center p-4">No Poster</div>
+                        {% endif %}
+                        {% if movie.vote_average %}
+                            <div class="absolute top-2.5 right-2.5 bg-black/75 backdrop-blur-sm border border-white/10 text-amber-400 text-[11px] font-bold px-2 py-0.5 rounded-full shadow">
+                                ⭐ {{ movie.vote_average|floatformat:1 }}
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="p-3.5 flex flex-col justify-between flex-grow bg-[#151212]">
+                        <h3 class="font-bold text-sm text-gray-100 group-hover:text-[#ff6a1a] transition truncate" title="{{ movie.title }}">
+                            {{ movie.title }}
+                        </h3>
+                        <p class="text-xs text-gray-500 mt-1">
+                            {{ movie.release_date|slice:":4"|default:"N/A" }}
+                        </p>
+                    </div>
+                </a>
+            {% endfor %}
+        </div>
+        
+        <!-- Circular Right Arrow -->
+        <button type="button" onclick="scrollRow('trending-row', 1)" class="absolute right-3 md:right-6 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full bg-[#141212]/90 hover:bg-[#ff6a1a] backdrop-blur-md opacity-0 group-hover/row:opacity-100 transition-all duration-200 flex items-center justify-center text-2xl text-white shadow-xl border border-white/15 pb-0.5"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+
+    <!-- New This Week Row -->
+    <div class="relative px-6 md:px-12 group/row">
+        <h2 class="text-2xl font-bold text-white mb-2 relative z-10 flex items-center gap-2">
+            <span class="text-[#ff6a1a]">✨</span> New This Week
+        </h2>
+
+        <!-- Circular Left Arrow -->
+        <button type="button" onclick="scrollRow('new-row', -1)" class="absolute left-3 md:left-6 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full bg-[#141212]/90 hover:bg-[#ff6a1a] backdrop-blur-md opacity-0 group-hover/row:opacity-100 transition-all duration-200 flex items-center justify-center text-2xl text-white shadow-xl border border-white/15 pb-0.5"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg></button>
+        
+        <div id="new-row" class="flex overflow-x-auto gap-5 hide-scrollbar scroll-smooth snap-x snap-mandatory relative z-20 pt-4 pb-6 px-1">
+            {% for movie in new_movies %}
+                <a href="{% url 'movie_detail' movie.id %}" class="min-w-[170px] w-[170px] md:min-w-[205px] md:w-[205px] shrink-0 snap-start group bg-[#1b1818] border border-white/5 hover:border-[#ff6a1a]/40 rounded-xl overflow-hidden shadow-xl hover:-translate-y-2 hover:scale-[1.02] transition-all duration-300 flex flex-col">
+                    <div class="relative aspect-[2/3] w-full bg-[#0e0c0c] overflow-hidden">
+                        {% if movie.poster_path %}
+                            <img src="https://image.tmdb.org/t/p/w500{{ movie.poster_path }}" 
+                                 alt="{{ movie.title }}" 
+                                 class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                        {% else %}
+                            <div class="w-full h-full flex items-center justify-center text-gray-600 text-xs text-center p-4">No Poster</div>
+                        {% endif %}
+                        {% if movie.vote_average %}
+                            <div class="absolute top-2.5 right-2.5 bg-black/75 backdrop-blur-sm border border-white/10 text-amber-400 text-[11px] font-bold px-2 py-0.5 rounded-full shadow">
+                                ⭐ {{ movie.vote_average|floatformat:1 }}
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="p-3.5 flex flex-col justify-between flex-grow bg-[#151212]">
+                        <h3 class="font-bold text-sm text-gray-100 group-hover:text-[#ff6a1a] transition truncate" title="{{ movie.title }}">
+                            {{ movie.title }}
+                        </h3>
+                        <p class="text-xs text-gray-500 mt-1">
+                            {{ movie.release_date|slice:":4"|default:"N/A" }}
+                        </p>
+                    </div>
+                </a>
+            {% endfor %}
+        </div>
+        
+        <!-- Circular Right Arrow -->
+        <button type="button" onclick="scrollRow('new-row', 1)" class="absolute right-3 md:right-6 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full bg-[#141212]/90 hover:bg-[#ff6a1a] backdrop-blur-md opacity-0 group-hover/row:opacity-100 transition-all duration-200 flex items-center justify-center text-2xl text-white shadow-xl border border-white/15 pb-0.5"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+
+</div>
+
+<script>
+    // Hero Banner Cycle Logic
+    let currentSlide = 0;
+    const slides = document.querySelectorAll('.slide');
+    const dots = document.querySelectorAll('.dot');
+    
+    function goToSlide(index) {
+        if (!slides.length) return;
+        
+        slides[currentSlide].classList.remove('opacity-100', 'z-10', 'pointer-events-auto');
+        slides[currentSlide].classList.add('opacity-0', 'pointer-events-none');
+        dots[currentSlide].classList.remove('bg-[#ff6a1a]', 'w-8');
+        dots[currentSlide].classList.add('bg-white/40');
+        
+        currentSlide = index;
+        
+        slides[currentSlide].classList.remove('opacity-0', 'pointer-events-none');
+        slides[currentSlide].classList.add('opacity-100', 'z-10', 'pointer-events-auto');
+        dots[currentSlide].classList.remove('bg-white/40');
+        dots[currentSlide].classList.add('bg-[#ff6a1a]', 'w-8');
+    }
+
+    if (slides.length > 0) {
+        setInterval(() => {
+            let nextSlide = (currentSlide + 1) % slides.length;
+            goToSlide(nextSlide);
+        }, 12000);
+    }
+
+    // Grid Scroll Arrow Logic
+    function scrollRow(rowId, direction) {
+        const container = document.getElementById(rowId);
+        const scrollAmount = container.clientWidth * 0.75; 
+        container.scrollBy({ left: scrollAmount * direction, behavior: 'smooth' });
+    }
+</script>
+{% endblock %}

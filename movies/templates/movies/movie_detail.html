@@ -1,0 +1,277 @@
+{% extends 'movies/base.html' %}
+
+{% block content %}
+{% if movie %}
+<!-- Full Screen Backdrop -->
+<div class="relative w-full min-h-screen pt-32 pb-16 bg-black overflow-x-hidden">
+
+    <!-- Background Image & Gradients -->
+    <div class="absolute inset-0 w-full h-full">
+        {% if movie.backdrop_path %}
+        <img src="https://image.tmdb.org/t/p/original{{ movie.backdrop_path }}" alt="{{ movie.title }}"
+            class="w-full h-full object-cover opacity-30">
+        {% endif %}
+        <div class="absolute inset-0 bg-gradient-to-r from-[#141212] via-[#141212]/80 to-transparent"></div>
+        <div class="absolute inset-0 bg-gradient-to-t from-[#141212] via-transparent to-transparent"></div>
+    </div>
+
+    <!-- Main Content Container -->
+    <div class="relative z-20 px-6 md:px-12 w-full max-w-7xl mx-auto flex flex-col md:flex-row gap-10 items-start">
+
+        <!-- Left Column: Poster -->
+        <div class="w-48 md:w-80 shrink-0 mx-auto md:mx-0">
+            {% if movie.poster_path %}
+            <img src="https://image.tmdb.org/t/p/w500{{ movie.poster_path }}" alt="{{ movie.title }}"
+                class="w-full rounded-2xl shadow-2xl border border-white/10 hover:scale-105 transition">
+            {% else %}
+            <div
+                class="w-full aspect-[2/3] bg-gray-800 rounded-2xl flex items-center justify-center text-gray-500 text-sm border border-white/10">
+                No Poster
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Right Column: Details (min-w-0 prevents horizontal page overflow) -->
+        <div class="flex-1 min-w-0 w-full text-white">
+            <h1 class="text-4xl md:text-6xl font-extrabold mb-2 drop-shadow-xl flex flex-wrap items-center gap-4">
+                {{ movie.title }}
+                <span class="text-2xl text-gray-400 font-light">({{movie.release_date|slice:":4"|default:"N/A"}})</span>
+            </h1>
+
+            <div class="flex flex-wrap items-center gap-4 text-sm text-gray-300 mb-6">
+                <span
+                    class="bg-[#ff6a1a]/20 text-[#ff6a1a] font-bold px-3 py-1 rounded-full border border-[#ff6a1a]/30">⭐
+                    {{ movie.vote_average|floatformat:1 }} Rating</span>
+                <span>⏱️ {{ movie.runtime }} min</span>
+                <span>
+                    {% for genre in movie.genres %}
+                    {{ genre.name }}{% if not forloop.last %}, {% endif %}
+                    {% endfor %}
+                </span>
+            </div>
+
+            <p class="text-lg text-gray-300 mb-8 leading-relaxed max-w-3xl">{{ movie.overview }}</p>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-wrap gap-4 mb-12">
+                <a href="{{ trailer_url }}" target="_blank" rel="noopener noreferrer"
+                    class="bg-[#ff6a1a] hover:bg-[#e05613] text-white px-8 py-3 rounded-full font-bold text-lg transition shadow-lg shadow-[#ff6a1a]/30 flex items-center gap-2">
+                    <span>▶</span> Watch Trailer
+                </a>
+
+                {% if user.is_authenticated %}
+                {% if in_watchlist %}
+                <form action="{% url 'remove_from_watchlist' movie.id %}" method="post" class="inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.path }}">
+                    <button type="submit"
+                        class="bg-red-500/15 hover:bg-red-600 text-red-400 hover:text-white px-8 py-3 rounded-full font-bold text-lg border border-red-500/30 hover:border-red-600 transition flex items-center gap-2 cursor-pointer">
+                        ✕ Remove from Watchlist
+                    </button>
+                </form>
+                {% else %}
+                <form action="{% url 'add_to_watchlist' movie.id %}" method="post" class="inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.path }}">
+                    <button type="submit"
+                        class="bg-white/10 hover:bg-white/20 backdrop-blur-md text-white px-8 py-3 rounded-full font-bold text-lg transition border border-white/20 flex items-center gap-2 cursor-pointer">
+                        + Add to Watchlist
+                    </button>
+                </form>
+                {% endif %}
+                {% else %}
+                <a href="{% url 'login' %}"
+                    class="bg-white/10 hover:bg-white/20 backdrop-blur-md text-white px-8 py-3 rounded-full font-bold text-lg transition border border-white/20 flex items-center gap-2">
+                    Login to Save
+                </a>
+                {% endif %}
+            </div>
+
+            <!-- Full Cast Section -->
+            <div class="w-full">
+                <h3 class="text-2xl font-bold mb-4">
+                    Cast <span class="text-base font-normal text-gray-400">({{ movie.credits.cast|length }})</span>
+                </h3>
+
+                <div class="relative group">
+                    <!-- Left Scroll Arrow -->
+                    <button type="button" onclick="scrollCast(-1)"
+                        class="absolute left-0 top-1/2 -translate-y-1/2 z-30 h-full w-10 bg-gradient-to-r from-[#141212] to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-3xl text-white">‹</button>
+
+                    <!-- Scrollable Cast Strip -->
+                    <div id="cast-row" class="flex overflow-x-auto gap-4 hide-scrollbar scroll-smooth pb-4">
+                        {% for actor in movie.credits.cast %}
+                        <div
+                            class="w-[130px] shrink-0 bg-white/5 backdrop-blur-md rounded-xl overflow-hidden border border-white/10 text-center">
+                            {% if actor.profile_path %}
+                            <img src="https://image.tmdb.org/t/p/w185{{ actor.profile_path }}" alt="{{ actor.name }}"
+                                loading="lazy" class="w-full h-36 object-cover">
+                            {% else %}
+                            <div class="w-full h-36 bg-gray-800 flex items-center justify-center text-gray-500 text-xs">
+                                No Image</div>
+                            {% endif %}
+                            <div class="p-2">
+                                <p class="font-bold text-sm text-white truncate" title="{{ actor.name }}">{{ actor.name }}</p>
+                                <p class="text-xs text-gray-400 truncate" title="{{ actor.character }}">{{actor.character }}</p>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <p class="text-gray-400 text-sm">No cast information available.</p>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Right Scroll Arrow -->
+                    <button type="button" onclick="scrollCast(1)"
+                        class="absolute right-0 top-1/2 -translate-y-1/2 z-30 h-full w-10 bg-gradient-to-l from-[#141212] to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-3xl text-white">›</button>
+                </div>
+            </div>
+            <!-- User Reviews & Star Rating Section -->
+         <div class="w-full mt-12 pt-10 border-t border-white/10">
+             <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+                 <h3 class="text-2xl font-bold flex items-center gap-3">
+                     User Reviews
+                     <span class="text-base font-normal text-gray-400">({{ reviews|length }})</span>
+                 </h3>
+                 {% if avg_rating %}
+                     <span class="bg-amber-400/15 text-amber-400 border border-amber-400/30 text-sm font-bold px-3.5 py-1 rounded-full">
+                         ★ {{ avg_rating|floatformat:1 }} / 5.0 Community Score
+                     </span>
+                 {% endif %}
+             </div>
+
+             <!-- Review Submission Form -->
+             {% if user.is_authenticated %}
+                 <form action="{% url 'add_review' movie.id %}" method="post" class="bg-[#1b1818]/90 backdrop-blur-md border border-white/10 rounded-2xl p-6 mb-8">
+                     {% csrf_token %}
+                     <input type="hidden" name="rating" id="rating-input" value="{{ user_review.rating|default:5 }}">
+
+                     <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+                         <span class="text-sm font-semibold text-gray-300">
+                             {% if user_review %}Update your rating:{% else %}Rate this movie:{% endif %}
+                         </span>
+
+                         <!-- Interactive 5-Star Selector -->
+                         <div id="star-selector" class="flex items-center gap-1.5">
+                             {% for i in "12345" %}
+                                 <button type="button" data-value="{{ forloop.counter }}" class="star-btn text-2xl transition-transform hover:scale-110 focus:outline-none text-amber-400">
+                                     ★
+                                 </button>
+                             {% endfor %}
+                             <span id="rating-label" class="ml-2 text-xs font-bold text-[#ff6a1a]">
+                                 {{ user_review.rating|default:5 }}/5
+                             </span>
+                         </div>
+                     </div>
+
+                     <textarea name="comment" rows="3" required placeholder="Share your thoughts about {{ movie.title }}..."
+                               class="w-full px-4 py-3 bg-[#0e0c0c] border border-white/10 rounded-xl text-sm text-white placeholder-gray-600 focus:outline-none focus:border-[#ff6a1a] transition mb-4">{{ user_review.comment|default:'' }}</textarea>
+
+                     <button type="submit" class="bg-[#ff6a1a] hover:bg-[#e05613] text-white font-bold text-sm px-6 py-2.5 rounded-full transition shadow-lg shadow-[#ff6a1a]/20">
+                         {% if user_review %}Update Review{% else %}Post Review{% endif %}
+                     </button>
+                 </form>
+             {% else %}
+                 <div class="bg-white/5 border border-white/10 rounded-2xl p-6 mb-8 flex flex-wrap items-center justify-between gap-4">
+                     <p class="text-sm text-gray-300">Sign in to rate and review this movie.</p>
+                     <a href="{% url 'login' %}" class="bg-[#ff6a1a] hover:bg-[#e05613] text-white text-sm font-bold px-5 py-2 rounded-full transition">
+                         Login to Review
+                     </a>
+                 </div>
+             {% endif %}
+
+             <!-- Reviews List -->
+             <div class="space-y-4">
+                 {% for review in reviews %}
+                     <div class="bg-white/5 backdrop-blur-md border border-white/10 rounded-xl p-5">
+                         <div class="flex items-start justify-between gap-4 mb-3">
+                             <div class="flex items-center gap-3">
+                                 <div class="w-9 h-9 rounded-full bg-[#ff6a1a]/20 border border-[#ff6a1a]/40 text-[#ff6a1a] font-bold text-sm flex items-center justify-center uppercase">
+                                     {{ review.user.username|slice:":1" }}
+                                 </div>
+                                 <div>
+                                     <p class="font-bold text-sm text-white">{{ review.user.username }}</p>
+                                     <p class="text-xs text-gray-500">{{ review.created_at|timesince }} ago</p>
+                                 </div>
+                             </div>
+
+                             <div class="flex items-center gap-3">
+                                 <div class="text-sm tracking-wider">
+                                     {% for i in "12345" %}
+                                         {% if forloop.counter <= review.rating %}
+                                             <span class="text-amber-400">★</span>
+                                         {% else %}
+                                             <span class="text-gray-600">★</span>
+                                         {% endif %}
+                                     {% endfor %}
+                                 </div>
+
+                                 {% if review.user == user %}
+                                     <form action="{% url 'delete_review' review.id %}" method="post" class="inline">
+                                         {% csrf_token %}
+                                         <button type="submit" class="text-xs text-red-400 hover:text-red-300 transition font-semibold">
+                                             Delete
+                                         </button>
+                                     </form>
+                                 {% endif %}
+                             </div>
+                         </div>
+
+                         <p class="text-sm text-gray-300 leading-relaxed">{{ review.comment }}</p>
+                     </div>
+                 {% empty %}
+                     <p class="text-sm text-gray-500 text-center py-8 bg-white/[0.02] rounded-xl border border-white/5">
+                         No reviews yet. Be the first to share your rating!
+                     </p>
+                 {% endfor %}
+             </div>
+         </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function scrollCast(direction) {
+        const castRow = document.getElementById('cast-row');
+        const scrollAmount = castRow.clientWidth * 0.75;
+        castRow.scrollBy({ left: scrollAmount * direction, behavior: 'smooth' });
+    }
+
+    const ratingInput = document.getElementById('rating-input');
+    const ratingLabel = document.getElementById('rating-label');
+    const starButtons = document.querySelectorAll('.star-btn');
+
+    function renderStars(value) {
+        starButtons.forEach(btn => {
+            const starVal = parseInt(btn.dataset.value, 10);
+            if (starVal <= value) {
+                btn.classList.add('text-amber-400');
+                btn.classList.remove('text-gray-600');
+            } else {
+                btn.classList.remove('text-amber-400');
+                btn.classList.add('text-gray-600');
+            }
+        });
+    }
+
+    if (ratingInput && starButtons.length) {
+        renderStars(parseInt(ratingInput.value, 10));
+
+        starButtons.forEach(btn => {
+            btn.addEventListener('mouseenter', () => renderStars(parseInt(btn.dataset.value, 10)));
+            btn.addEventListener('click', () => {
+                const selected = parseInt(btn.dataset.value, 10);
+                ratingInput.value = selected;
+                ratingLabel.textContent = `${selected}/5`;
+                renderStars(selected);
+            });
+        });
+
+        document.getElementById('star-selector').addEventListener('mouseleave', () => {
+            renderStars(parseInt(ratingInput.value, 10));
+        });
+    }
+</script>
+{% else %}
+<div class="pt-32 text-center text-white min-h-screen">Movie not found.</div>
+{% endif %}
+{% endblock %}

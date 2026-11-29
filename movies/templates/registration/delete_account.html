@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html>
+<head><title>MoVik - Delete Account</title></head>
+<body>
+    <h2>Are you sure?</h2>
+    <p>This will permanently delete your account and your watchlist.</p>
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit">Yes, delete my account</button>
+        <a href="{% url 'home' %}">Cancel</a>
+    </form>
+</body>
+</html>
